@@ -1,0 +1,1 @@
+{"key":"bar_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","app":{"name":"jellyfin-plugin-broadcastatlas","version":"1.0.0.0"},"period":{"start":"2026-12-16T10:00:00.000Z","end":"2026-12-16T11:00:00.000Z"},"entries":[{"channel":"DWNews.de@SD","minutes":15},{"channel":"BBCNews.uk","minutes":3}]}

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Broadcast Atlas Ratings</title>
+</head>
+<body>
+    <div id="BroadcastAtlasConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <form id="BroadcastAtlasConfigForm">
+                    <div class="sectionTitleContainer flex align-items-center">
+                        <h2 class="sectionTitle">Broadcast Atlas Ratings</h2>
+                    </div>
+
+                    <p style="margin: 0 0 1.25em; line-height: 1.5; opacity: 0.9;">
+                        Counts anonymous Live TV viewing minutes per channel in
+                        <a is="emby-linkbutton" class="button-link" href="https://broadcastatlas.com/ratings" target="_blank" rel="noopener noreferrer">Broadcast Atlas&rsquo;s open TV ratings</a>,
+                        shown as &ldquo;reported by partner apps&rdquo;.
+                    </p>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="BroadcastAtlasEnabled" name="BroadcastAtlasEnabled" type="checkbox" is="emby-checkbox" />
+                            <span>Count Live TV viewing in Broadcast Atlas&rsquo;s public ratings</span>
+                        </label>
+                        <div class="fieldDescription">
+                            On by default when installed. Turn this off at any time to stop counting and clear unsent minutes immediately.
+                        </div>
+                    </div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="BroadcastAtlasTestMode" name="BroadcastAtlasTestMode" type="checkbox" is="emby-checkbox" />
+                            <span>Test mode (checked and stored as test, never counted publicly)</span>
+                        </label>
+                        <div class="fieldDescription">
+                            Uses a separate Broadcast Atlas test key so you can verify your setup without adding to the public totals.
+                        </div>
+                    </div>
+
+                    <div style="margin: 1.5em 0; padding: 1em 1.25em; border-radius: 6px; background: rgba(255, 255, 255, 0.05); line-height: 1.55;">
+                        <h3 style="margin: 0 0 0.5em; font-size: 1.05em;">What is sent</h3>
+                        <ul style="margin: 0; padding-left: 1.25em;">
+                            <li><strong>Only Live TV channels with an iptv-org <code>tvg-id</code></strong> (such as <code>DWNews.de</code> or <code>BBCNews.uk@HD</code>). Channels without one are skipped locally and counted below as unmatched.</li>
+                            <li><strong>Once an hour, for the finished hour:</strong> the channel IDs, whole minutes of real playback (paused or stopped time does not count), the hour&rsquo;s start and end, and this plugin&rsquo;s name (<code>jellyfin-plugin-broadcastatlas</code>) and version, plus an automatic random key saved in this plugin&rsquo;s settings.</li>
+                            <li><strong>Never sent:</strong> Jellyfin user names, device IDs, movie/show/music library data, stream URLs, or personal viewing history.</li>
+                        </ul>
+                    </div>
+
+                    <div style="margin: 1.5em 0; padding: 1em 1.25em; border-radius: 6px; background: rgba(255, 255, 255, 0.05); line-height: 1.55;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1em; flex-wrap: wrap; margin-bottom: 0.5em;">
+                            <h3 style="margin: 0; font-size: 1.05em;">Last report</h3>
+                            <button id="BroadcastAtlasRefreshStatus" is="emby-button" type="button" class="raised button-alt" style="margin: 0; padding: 0.4em 0.9em;">
+                                <span>Refresh status</span>
+                            </button>
+                        </div>
+                        <p style="margin: 0.35em 0;"><strong>Time:</strong> <span id="BroadcastAtlasLastTime">Never</span></p>
+                        <p style="margin: 0.35em 0;"><strong>Result:</strong> <span id="BroadcastAtlasLastResult">No report sent yet.</span></p>
+                        <p style="margin: 0.35em 0;"><strong>Unmatched channels skipped:</strong> <span id="BroadcastAtlasUnmatched">0</span></p>
+                    </div>
+
+                    <div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var pluginUniqueId = '8b4c9a12-6d3e-4f8b-9c21-7e5a3f10d334';
+                var page = document.querySelector('#BroadcastAtlasConfigPage');
+                var form = document.querySelector('#BroadcastAtlasConfigForm');
+                var refreshButton = document.querySelector('#BroadcastAtlasRefreshStatus');
+
+                function formatReportTime(iso) {
+                    if (!iso) {
+                        return 'Never';
+                    }
+                    var parsed = new Date(iso);
+                    if (isNaN(parsed.getTime())) {
+                        return iso;
+                    }
+                    return parsed.toLocaleString() + ' (' + iso + ')';
+                }
+
+                function renderConfig(config) {
+                    document.querySelector('#BroadcastAtlasEnabled').checked = config.Enabled !== false;
+                    document.querySelector('#BroadcastAtlasTestMode').checked = config.TestMode === true;
+                    document.querySelector('#BroadcastAtlasLastTime').textContent = formatReportTime(config.LastReportTimeUtc);
+                    document.querySelector('#BroadcastAtlasLastResult').textContent = config.LastReportResult || 'No report sent yet.';
+                    document.querySelector('#BroadcastAtlasUnmatched').textContent = String(config.UnmatchedChannelsSkipped || 0);
+                }
+
+                function loadConfig() {
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginUniqueId).then(function (config) {
+                        renderConfig(config);
+                        Dashboard.hideLoadingMsg();
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                    });
+                }
+
+                page.addEventListener('pageshow', loadConfig);
+                refreshButton.addEventListener('click', loadConfig);
+
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Dashboard.showLoadingMsg();
+                    ApiClient.getPluginConfiguration(pluginUniqueId).then(function (config) {
+                        config.Enabled = document.querySelector('#BroadcastAtlasEnabled').checked;
+                        config.TestMode = document.querySelector('#BroadcastAtlasTestMode').checked;
+                        return ApiClient.updatePluginConfiguration(pluginUniqueId, config);
+                    }).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                        return ApiClient.getPluginConfiguration(pluginUniqueId);
+                    }).then(function (config) {
+                        renderConfig(config);
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                    });
+                    return false;
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>

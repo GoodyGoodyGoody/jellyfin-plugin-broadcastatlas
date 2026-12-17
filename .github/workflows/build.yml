@@ -1,0 +1,112 @@
+# Builds and tests the plugin on every push and pull request; a tag like
+# v1.0.0.0 also publishes a release: the plugin zip (the DLL and meta.json), its
+# MD5, and manifest-entry.json, the exact entry Broadcast Atlas adds to
+# https://broadcastatlas.com/jellyfin/manifest.json (data/jellyfin-plugin-releases.json
+# in the site's repository). The site never builds or hosts the zip.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*.*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The Jellyfin server this release is for: the Jellyfin.Controller NuGet
+  # version, the .NET it runs on, and so the manifest's targetAbi (+ ".0").
+  JELLYFIN_VERSION: "12.0.0"
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_TFM: "net10.0"
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Test
+        run: >
+          dotnet test Jellyfin.Plugin.BroadcastAtlas.sln -c Release
+          -p:JellyfinPackageVersion=${JELLYFIN_VERSION} -p:TargetFramework=${DOTNET_TFM}
+          --logger "console;verbosity=normal"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Version from the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must look like v1.0.0.0 (four numbers), got ${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "abi=${JELLYFIN_VERSION}.0" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: >
+          dotnet publish Jellyfin.Plugin.BroadcastAtlas/Jellyfin.Plugin.BroadcastAtlas.csproj -c Release -o publish
+          -p:Version=${{ steps.version.outputs.version }}
+          -p:JellyfinPackageVersion=${JELLYFIN_VERSION} -p:TargetFramework=${DOTNET_TFM}
+      - name: Package
+        id: package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          ABI: ${{ steps.version.outputs.abi }}
+        run: |
+          set -euo pipefail
+          timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          changelog="Release ${VERSION}: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}"
+          mkdir -p dist/zip
+          cp publish/Jellyfin.Plugin.BroadcastAtlas.dll dist/zip/
+          jq -n \
+            --arg name "$(yq -r .name build.yaml)" \
+            --arg guid "$(yq -r .guid build.yaml)" \
+            --arg owner "$(yq -r .owner build.yaml)" \
+            --arg category "$(yq -r .category build.yaml)" \
+            --arg description "$(yq -r .description build.yaml | tr -s '\n' ' ' | sed 's/ *$//')" \
+            --arg overview "$(yq -r .overview build.yaml | tr -s '\n' ' ' | sed 's/ *$//')" \
+            --arg version "$VERSION" --arg targetAbi "$ABI" --arg timestamp "$timestamp" --arg changelog "$changelog" \
+            '{category:$category, changelog:$changelog, description:$description, guid:$guid, name:$name,
+              overview:$overview, owner:$owner, targetAbi:$targetAbi, timestamp:$timestamp, version:$version,
+              status:"Active", autoUpdate:true, imagePath:"", assemblies:[]}' > dist/zip/meta.json
+          zip_name="broadcast-atlas-ratings_${VERSION}.zip"
+          (cd dist/zip && zip -X -q "../${zip_name}" Jellyfin.Plugin.BroadcastAtlas.dll meta.json)
+          checksum="$(md5sum "dist/${zip_name}" | cut -d' ' -f1)"
+          source_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${zip_name}"
+          jq -n --arg version "$VERSION" --arg targetAbi "$ABI" --arg sourceUrl "$source_url" \
+            --arg checksum "$checksum" --arg timestamp "$timestamp" --arg changelog "$changelog" \
+            '{version:$version, targetAbi:$targetAbi, sourceUrl:$sourceUrl, checksum:$checksum, timestamp:$timestamp, changelog:$changelog}' \
+            > dist/manifest-entry.json
+          echo "zip=dist/${zip_name}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Manifest entry for broadcastatlas.com"
+            echo ""
+            echo "Add this to \`data/jellyfin-plugin-releases.json\` (\`versions\`):"
+            echo ""
+            echo '```json'
+            cat dist/manifest-entry.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "${GITHUB_REF_NAME}" "${{ steps.package.outputs.zip }}" dist/manifest-entry.json
+          --title "Broadcast Atlas Ratings ${{ steps.version.outputs.version }}"
+          --notes "For Jellyfin ${JELLYFIN_VERSION}. Install from the plugin repository https://broadcastatlas.com/jellyfin/manifest.json (see https://broadcastatlas.com/jellyfin)."

@@ -1,0 +1,16 @@
+<Project>
+  <!--
+    The one place naming the Jellyfin server this plugin is built for. The workflow
+    (.github/workflows/build.yml) reads JELLYFIN_VERSION and passes it here; the
+    release's targetAbi in the manifest is that version with a fourth ".0".
+    Jellyfin's own plugin template uses the same pair: the Jellyfin.Controller
+    NuGet version and the .NET version that server runs on.
+  -->
+  <PropertyGroup>
+    <JellyfinPackageVersion Condition="'$(JellyfinPackageVersion)' == ''">12.0.0</JellyfinPackageVersion>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

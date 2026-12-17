@@ -1,0 +1,18 @@
+# Plugin metadata in the shape Jellyfin's plugin tooling (jprm) uses. The
+# release workflow (.github/workflows/build.yml) reads name, guid, owner,
+# category and the description/overview from here to write meta.json into the
+# release zip. The targetAbi comes from JELLYFIN_VERSION in the workflow.
+name: "Broadcast Atlas Ratings"
+guid: "8b4c9a12-6d3e-4f8b-9c21-7e5a3f10d334"
+owner: "Broadcast Atlas"
+category: "Live TV"
+description: >
+  Counts your Live TV viewing, anonymously, in Broadcast Atlas's open TV ratings.
+overview: >
+  Counts whole minutes of real Live TV playback per channel (channels matched by
+  their iptv-org tvg-id) and once an hour sends the finished hour's channel IDs
+  and minutes to Broadcast Atlas, with this plugin's name and version and a
+  random key. No user names, device IDs or library data. Switch it off or use
+  test mode in its settings. https://broadcastatlas.com/jellyfin
+artifacts:
+  - "Jellyfin.Plugin.BroadcastAtlas.dll"
