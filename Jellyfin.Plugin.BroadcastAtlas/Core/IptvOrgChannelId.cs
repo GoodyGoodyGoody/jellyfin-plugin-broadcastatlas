@@ -5,9 +5,9 @@ namespace Jellyfin.Plugin.BroadcastAtlas.Core;
 
 /// <summary>
 /// Validates playlist <c>tvg-id</c> attributes against Broadcast Atlas and iptv-org's
-/// shared channel ID format (<c>Name.cc</c> or <c>Name.cc@Feed</c>).
-/// Non-iptv-org values (blank IDs, numeric cable numbers, internal <c>m3u_</c> hashes,
-/// UUID fallbacks, or URLs) return <c>null</c> so they are skipped locally as unmatched.
+/// shared channel ID format (<c>Name.cc</c> or <c>Name.cc@Feed</c>), or the UUID
+/// carried by Broadcast Atlas playlists. Unknown or non-public UUIDs are dropped by the server.
+/// Blank IDs, numeric cable numbers, internal <c>m3u_</c> hashes and URLs are unmatched.
 /// </summary>
 public static partial class IptvOrgChannelId
 {
@@ -22,12 +22,16 @@ public static partial class IptvOrgChannelId
         @"^([A-Za-z0-9][A-Za-z0-9_.+-]{0,119})(?:@([A-Za-z0-9_.+-]{1,60}))?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    private static readonly Regex UuidPattern = new(
+        @"\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
     /// <summary>
-    /// Normalizes a raw <c>tvg-id</c> string to a valid iptv-org channel ID,
-    /// or returns <c>null</c> when the value is missing or not an iptv-org ID.
+    /// Normalizes a raw <c>tvg-id</c> string to an iptv-org channel ID or UUID,
+    /// or returns <c>null</c> when the value is missing or unsupported.
     /// </summary>
     /// <param name="raw">Raw <c>tvg-id</c> from an M3U playlist or tuner channel.</param>
-    /// <returns>Trimmed iptv-org channel ID, or <c>null</c> if unmatched.</returns>
+    /// <returns>Trimmed playlist channel ID, or <c>null</c> if unmatched.</returns>
     public static string? Normalize(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -46,6 +50,11 @@ public static partial class IptvOrgChannelId
             return null;
         }
 
+        if (UuidPattern.IsMatch(value))
+        {
+            return value;
+        }
+
         var match = Pattern.Match(value);
         if (!match.Success)
         {
@@ -59,7 +68,7 @@ public static partial class IptvOrgChannelId
             return null;
         }
 
-        // iptv-org channel IDs carry a 2-letter country suffix after the final dot (e.g. DWNews.de).
+        // iptv-org channel IDs carry a 2-letter country suffix after the final dot (e.g. DW.de@English).
         var suffix = baseChannel.AsSpan(dotIndex + 1);
         if (suffix.Length != 2 || !char.IsAsciiLetter(suffix[0]) || !char.IsAsciiLetter(suffix[1]))
         {

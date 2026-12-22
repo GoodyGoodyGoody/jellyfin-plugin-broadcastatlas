@@ -14,9 +14,9 @@ using Microsoft.Extensions.Logging;
 namespace Jellyfin.Plugin.BroadcastAtlas.Services;
 
 /// <summary>
-/// Resolves a played Jellyfin <see cref="LiveTvChannel"/> to its iptv-org <c>tvg-id</c>
+/// Resolves a played Jellyfin <see cref="LiveTvChannel"/> to its playlist <c>tvg-id</c>
 /// by combining Jellyfin's M3U <see cref="ITunerHost"/> channel metadata with direct
-/// parsing of the configured M3U playlist(s). Channels without an iptv-org <c>tvg-id</c>
+/// parsing of the configured M3U playlist(s). Channels without an iptv-org ID or UUID
 /// resolve to <c>null</c> and are skipped locally.
 /// </summary>
 public sealed class M3uChannelResolver
@@ -52,11 +52,11 @@ public sealed class M3uChannelResolver
 
     /// <summary>
     /// Resolves a <see cref="LiveTvChannel"/> to a validated iptv-org channel ID,
-    /// or returns <c>null</c> when the channel has no iptv-org <c>tvg-id</c>.
+    /// or returns <c>null</c> when the channel has no reportable playlist ID.
     /// </summary>
     /// <param name="channel">The Live TV channel item being played.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The channel's iptv-org ID, or <c>null</c> if unmatched.</returns>
+    /// <returns>The channel's iptv-org ID or UUID, or <c>null</c> if unmatched.</returns>
     public async Task<string?> ResolveIptvOrgIdAsync(LiveTvChannel channel, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(channel);
@@ -86,7 +86,7 @@ public sealed class M3uChannelResolver
             return m3uHit.IptvOrgId;
         }
 
-        // 2. Fallback to Jellyfin's parsed TunerChannelId or ExternalId when validated as an iptv-org ID.
+        // 2. Fallback to Jellyfin's parsed TunerChannelId or ExternalId when validated as an iptv-org ID or UUID.
         var fromTuner = IptvOrgChannelId.Normalize(tunerChannel?.TunerChannelId);
         if (fromTuner is not null)
         {

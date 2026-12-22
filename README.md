@@ -1,5 +1,7 @@
 # Broadcast Atlas Ratings for Jellyfin
 
+[How to contribute](CONTRIBUTING.md)
+
 A free Jellyfin plugin that counts your Live TV viewing, anonymously, in
 [Broadcast Atlas](https://broadcastatlas.com)'s open TV ratings, shown there as
 "reported by partner apps".
@@ -18,15 +20,18 @@ A free Jellyfin plugin that counts your Live TV viewing, anonymously, in
 
 - Whole minutes of real Live TV playback per channel on your server. Paused or
   stopped doesn't count; movies, shows, music and recordings are never looked at.
-- Only channels whose playlist entry carries an iptv-org channel ID (`tvg-id`,
-  such as `DWNews.de@SD`), as Broadcast Atlas's and iptv-org's playlists do.
-  Other channels are skipped and only counted on your server as "unmatched".
+- The `tvg-id` in Broadcast Atlas playlists works as it is: an iptv-org ID
+  such as `DW.de@English`, or a UUID, including radio stations. UUIDs from
+  other playlists are sent too; the server drops unknown or non-public channels.
+  Missing or unsupported IDs are skipped and counted locally as "unmatched".
+  Radio counts only when Jellyfin plays it as a `LiveTvChannel` from an M3U
+  tuner. Music-library playback is never counted.
 - Once an hour, for the finished hour, it sends `POST https://broadcastatlas.com/api/v1/report`:
 
   ```json
-  {"key":"bar_…","app":{"name":"jellyfin-plugin-broadcastatlas","version":"1.0.0.0"},
+  {"key":"bar_…","app":{"name":"jellyfin-plugin-broadcastatlas","version":"1.0.1.0"},
    "period":{"start":"2026-12-16T10:00:00.000Z","end":"2026-12-16T11:00:00.000Z"},
-   "entries":[{"channel":"DWNews.de@SD","minutes":15}]}
+   "entries":[{"channel":"DW.de@English","minutes":15}]}
   ```
 
   The key is a random one Broadcast Atlas gives the plugin with its first
@@ -54,7 +59,7 @@ dotnet test Jellyfin.Plugin.BroadcastAtlas.sln
 ```
 
 The Jellyfin version it builds for is set once, in `Directory.Build.props`
-and the workflow's `JELLYFIN_VERSION`. Tagging `v1.0.0.0` makes GitHub
+and the workflow's `JELLYFIN_VERSION`. Tagging `v1.0.1.0` makes GitHub
 Actions publish the release zip and its manifest entry.
 
 ## License

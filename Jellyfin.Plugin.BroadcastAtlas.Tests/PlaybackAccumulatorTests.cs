@@ -77,7 +77,7 @@ public class PlaybackAccumulatorTests
     }
 
     [Fact]
-    public void ChannelsWithoutAnIptvOrgIdAreSkippedAndOnlyCounted()
+    public void ChannelsWithoutAReportableIdAreSkippedAndOnlyCounted()
     {
         var acc = new PlaybackAccumulator();
         var t0 = At("2026-12-16T10:00:00Z");
@@ -91,6 +91,21 @@ public class PlaybackAccumulatorTests
 
         Assert.Equal(2, acc.UnmatchedPlaysSkipped);
         Assert.Null(acc.DrainFinishedReport(At("2026-12-16T11:00:01Z")));
+    }
+
+    [Theory]
+    [InlineData("c3a9f2e0-1111-4222-8333-944455556666")]
+    [InlineData("C3A9F2E0-1111-4222-8333-944455556666")]
+    public void CountsPlaylistUuidPlayback(string channel)
+    {
+        var acc = new PlaybackAccumulator();
+        var start = At("2026-12-16T10:00:00Z");
+        Play(acc, "radio", channel, start, start.AddMinutes(3));
+        acc.OnPlaybackStopped("radio", start.AddMinutes(3));
+        var entry = Assert.Single(acc.DrainFinishedReport(start.AddHours(1))!.Entries);
+        Assert.Equal(channel, entry.Channel);
+        Assert.Equal(3, entry.Minutes);
+        Assert.Equal(0, acc.UnmatchedPlaysSkipped);
     }
 
     [Fact]

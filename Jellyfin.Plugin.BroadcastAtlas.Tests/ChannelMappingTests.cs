@@ -30,12 +30,15 @@ public class ChannelMappingTests
     [InlineData("", null)]
     [InlineData("1234", null)]
     [InlineData("m3u_8f3a9c", null)]
-    [InlineData("c3a9f2e0-1111-4222-8333-944455556666", null)]
+    [InlineData("c3a9f2e0-1111-4222-8333-944455556666", "c3a9f2e0-1111-4222-8333-944455556666")]
+    [InlineData(" C3A9F2E0-1111-4222-8333-944455556666 ", "C3A9F2E0-1111-4222-8333-944455556666")]
+    [InlineData("c3a9f2e0-1111-4222-8333-94445555666", null)]
+    [InlineData("{c3a9f2e0-1111-4222-8333-944455556666}", null)]
     [InlineData("https://a.example/dw.m3u8", null)]
     [InlineData("DWNews.deu", null)]
     [InlineData("DW News.de", null)]
     [InlineData(".de", null)]
-    public void OnlyIptvOrgIdsAreAccepted(string? raw, string? expected)
+    public void PlaylistIptvOrgIdsAndUuidsAreAccepted(string? raw, string? expected)
     {
         Assert.Equal(expected, IptvOrgChannelId.Normalize(raw));
     }
@@ -60,9 +63,9 @@ public class ChannelMappingTests
         Assert.Equal(new M3uLookupResult(true, "DWNews.de@SD"), parsed.Resolve("https://a.example/dw/index.m3u8", "Renamed in Jellyfin"));
         Assert.Equal(new M3uLookupResult(true, "BBCNews.uk"), parsed.Resolve(null, "BBC News, London"));
 
-        // In the playlist without an iptv-org ID: explicitly unmatched (skipped, only counted).
+        // Missing IDs stay unmatched; the playlist's UUID is reportable as it is.
         Assert.Equal(new M3uLookupResult(true, null), parsed.Resolve("https://b.example/x.m3u8", "No Id Channel"));
-        Assert.Equal(new M3uLookupResult(true, null), parsed.Resolve("https://c.example/y.m3u8", null));
+        Assert.Equal(new M3uLookupResult(true, "c3a9f2e0-1111-4222-8333-944455556666"), parsed.Resolve("https://c.example/y.m3u8", null));
 
         // Two entries share a name: the name alone decides nothing, the stream does.
         Assert.Equal(new M3uLookupResult(false, null), parsed.Resolve(null, "Twin"));

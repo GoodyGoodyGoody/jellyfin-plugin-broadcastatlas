@@ -59,7 +59,7 @@ public sealed class ParsedM3uPlaylist
 
     /// <summary>
     /// Resolves a channel by its stream URL and/or display name.
-    /// When an entry is found in the M3U playlist without an iptv-org <c>tvg-id</c>,
+    /// When an entry is found without a reportable <c>tvg-id</c> (iptv-org ID or UUID),
     /// <see cref="M3uLookupResult.FoundInPlaylist"/> is <c>true</c> and
     /// <see cref="M3uLookupResult.IptvOrgId"/> is <c>null</c> (explicitly unmatched).
     /// </summary>

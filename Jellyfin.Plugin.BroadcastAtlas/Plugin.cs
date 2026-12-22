@@ -48,7 +48,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     /// <inheritdoc />
     public override string Description =>
-        "Counts anonymous Live TV viewing minutes per channel (matched by iptv-org tvg-id) in Broadcast Atlas's open TV ratings.";
+        "Counts anonymous Live TV viewing minutes per channel (matched by the playlist's tvg-id) in Broadcast Atlas's open TV ratings.";
 
     /// <inheritdoc />
     public IEnumerable<PluginPageInfo> GetPages()

@@ -10,7 +10,7 @@ description: >
   Counts your Live TV viewing, anonymously, in Broadcast Atlas's open TV ratings.
 overview: >
   Counts whole minutes of real Live TV playback per channel (channels matched by
-  their iptv-org tvg-id) and once an hour sends the finished hour's channel IDs
+  the playlist's tvg-id) and once an hour sends the finished hour's channel IDs
   and minutes to Broadcast Atlas, with this plugin's name and version and a
   random key. No user names, device IDs or library data. Switch it off or use
   test mode in its settings. https://broadcastatlas.com/jellyfin

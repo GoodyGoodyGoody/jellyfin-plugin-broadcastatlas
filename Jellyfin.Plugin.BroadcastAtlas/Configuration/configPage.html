@@ -42,7 +42,7 @@
                     <div style="margin: 1.5em 0; padding: 1em 1.25em; border-radius: 6px; background: rgba(255, 255, 255, 0.05); line-height: 1.55;">
                         <h3 style="margin: 0 0 0.5em; font-size: 1.05em;">What is sent</h3>
                         <ul style="margin: 0; padding-left: 1.25em;">
-                            <li><strong>Only Live TV channels with an iptv-org <code>tvg-id</code></strong> (such as <code>DWNews.de</code> or <code>BBCNews.uk@HD</code>). Channels without one are skipped locally and counted below as unmatched.</li>
+                            <li><strong>Live TV channels with an iptv-org <code>tvg-id</code> or a UUID <code>tvg-id</code></strong> (as in Broadcast Atlas playlists, radio included) are counted. UUIDs from other playlists are sent too; the server drops those it does not know. Channels without either are skipped locally and counted below as unmatched.</li>
                             <li><strong>Once an hour, for the finished hour:</strong> the channel IDs, whole minutes of real playback (paused or stopped time does not count), the hour&rsquo;s start and end, and this plugin&rsquo;s name (<code>jellyfin-plugin-broadcastatlas</code>) and version, plus an automatic random key saved in this plugin&rsquo;s settings.</li>
                             <li><strong>Never sent:</strong> Jellyfin user names, device IDs, movie/show/music library data, stream URLs, or personal viewing history.</li>
                         </ul>
